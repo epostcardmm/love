@@ -3,22 +3,504 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loading Page...</title>
+  <title>TemplateStudio — Visual Template Builder & Hosted Links</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f8fafc; color: #334155; text-align: center; padding: 20px; }
-    .box { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); max-width: 400px; }
+    body { font-family: 'Inter', 'Noto Sans Myanmar', sans-serif; }
+    .code-area { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    /* Guarantee desktop top bar always renders on PC (>= 768px) while preserving responsive utilities */
+    @media (min-width: 768px) {
+      #desktop-nav { display: flex !important; }
+      #mobile-nav { display: none !important; }
+    }
+    @media (max-width: 767px) {
+      #desktop-nav { display: none !important; }
+      #mobile-nav { display: flex !important; }
+    }
+    .preview-stage-bg {
+      background-color: #f1f5f9;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
   </style>
 </head>
-<body>
-  <div class="box" id="status-box">
-    <h3>စာမျက်နှာကို ဖွင့်နေပါသည်...</h3>
-    <p>ခဏစောင့်ဆိုင်းပေးပါ</p>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">T</div>
+        <div>
+          <h1 class="font-bold text-slate-900 leading-tight">TemplateStudio</h1>
+          <p class="hidden xl:block text-xs text-slate-500">Visual Template Customizer & Hosted Links</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Bar (PC) -->
+      <nav id="desktop-nav" class="hidden md:flex items-center gap-1.5 lg:gap-2">
+        <button type="button" onclick="switchTab('gallery')" id="nav-gallery" class="whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700 transition">
+          Templates များ
+        </button>
+        <button type="button" onclick="switchTab('editor')" id="nav-editor" class="whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          Customize (ပြင်ဆင်ရန်)
+        </button>
+        <button type="button" onclick="switchTab('mylinks')" id="nav-mylinks" class="whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          ကျွန်ုပ်၏ Link များ <span id="my-links-badge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700">0</span>
+        </button>
+        <!-- Hidden for regular users; visible ONLY for Owner account -->
+        <button type="button" onclick="switchTab('owner')" id="nav-owner" class="hidden whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          Owner Panel
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Visible ONLY for Owner account -->
+        <span id="owner-role-pill" class="hidden inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+          👑 Admin
+        </span>
+
+        <span id="mode-pill" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+          Connecting...
+        </span>
+
+        <div id="auth-logged-out">
+          <button type="button" onclick="loginWithGoogle()" class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-sm px-3.5 py-2 rounded-lg shadow-sm transition whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+            Gmail ဖြင့်ဝင်မည်
+          </button>
+        </div>
+
+        <div id="auth-logged-in" class="hidden">
+          <div class="flex items-center gap-2.5">
+            <img id="user-avatar" src="" alt="User" class="w-8 h-8 rounded-full border border-slate-200" />
+            <div class="hidden lg:block text-left">
+              <div id="user-name" class="text-xs font-semibold text-slate-800"></div>
+              <div id="user-email" class="text-[11px] text-slate-500"></div>
+            </div>
+            <button type="button" onclick="logoutUser()" class="text-xs text-slate-500 hover:text-red-600 px-2 py-1 whitespace-nowrap">ထွက်မည်</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div id="mobile-nav" class="md:hidden flex border-t border-slate-100 bg-white px-2 py-1.5 gap-1">
+      <button type="button" id="mnav-gallery" onclick="switchTab('gallery')" class="flex-1 text-xs py-1.5 px-2 rounded bg-indigo-50 text-indigo-700 font-medium">Templates</button>
+      <button type="button" id="mnav-editor" onclick="switchTab('editor')" class="flex-1 text-xs py-1.5 px-2 rounded text-slate-600 font-medium">Customize</button>
+      <button type="button" id="mnav-mylinks" onclick="switchTab('mylinks')" class="flex-1 text-xs py-1.5 px-2 rounded text-slate-600 font-medium">My Links</button>
+      <!-- Hidden for regular users; visible ONLY for Owner account -->
+      <button type="button" id="mnav-owner" onclick="switchTab('owner')" class="hidden flex-1 text-xs py-1.5 px-2 rounded text-slate-600 font-medium">Owner</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB 1: TEMPLATE GALLERY -->
+    <section id="tab-gallery" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">အသင့်သုံး Template များ</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Template ပေါ်ရှိ စာသားနှင့် ပုံများကို တိုက်ရိုက်ထောက်၍ စိတ်ကြိုက်ပြင်ဆင်ပြီး ကိုယ်ပိုင် Link ထုတ်ယူနိုင်ပါသည်။</p>
+        </div>
+        <!-- Hidden for regular users; visible ONLY for Owner account -->
+        <button type="button" id="btn-gallery-owner" onclick="switchTab('owner')" class="hidden self-start sm:self-auto bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+          + Owner Template တင်ရန်
+        </button>
+      </div>
+
+      <div id="templates-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- TAB 2: DIRECT TAP-TO-EDIT VISUAL CUSTOMIZER -->
+    <section id="tab-editor" class="hidden space-y-4">
+      <!-- Top Project & Action Bar -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1">
+          <input id="project-title" type="text" oninput="syncProjectTitleToDoc(this.value)" placeholder="သင့် Page အမည် (ဥပမာ - My Love Card)"
+            class="w-full sm:w-64 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <span id="editing-template-label" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">Template: Default</span>
+          <span id="editing-template-price" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">ဈေးနှုန်း: 3,000 MMK</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="resetToOriginal()" class="px-3.5 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+            မူလအတိုင်း ပြန်ထားမည်
+          </button>
+          <button type="button" id="btn-request-link" onclick="openPaymentModal()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition">
+            🔗 Link ထုတ်မည်
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-Width Direct Tap-to-Edit Live Canvas -->
+      <div class="bg-white rounded-2xl overflow-hidden flex flex-col border border-slate-200 shadow-sm">
+        <!-- Interactive Toolbar: Page Switcher + Tap/Interact Mode + Device Width -->
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+          <!-- Multi-Page Switcher (Auto-detected Page 1, Page 2, Page 3...) -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-bold text-slate-600 mr-1">📄 စာမျက်နှာ:</span>
+            <div id="page-switcher-bar" class="flex flex-wrap items-center gap-1.5">
+              <!-- Page 1, Page 2, Page 3 buttons injected here -->
+            </div>
+          </div>
+
+          <!-- Interaction Mode & Viewport Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Toggle: Direct Tap-to-Edit vs Native Click/Button Test -->
+            <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 border border-slate-300/60">
+              <button type="button" id="mode-btn-edit" onclick="setCanvasInteractionMode('edit')"
+                class="px-2.5 py-1 text-xs font-bold rounded-md bg-indigo-600 text-white shadow-xs transition">
+                ✏️ စာထောက်ပြင်မည်
+              </button>
+              <button type="button" id="mode-btn-interact" onclick="setCanvasInteractionMode('interact')"
+                class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900 transition">
+                👆 ခလုတ်နှိပ်ကြည့်မည်
+              </button>
+            </div>
+
+            <!-- Mobile vs Full Screen Preview Width -->
+            <div class="hidden sm:inline-flex rounded-lg bg-slate-200/80 p-0.5 border border-slate-300/60">
+              <button type="button" id="vp-btn-mobile" onclick="setPreviewViewport('mobile')"
+                class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900 transition">
+                📱 Mobile
+              </button>
+              <button type="button" id="vp-btn-full" onclick="setPreviewViewport('full')"
+                class="px-2.5 py-1 text-xs font-bold rounded-md bg-white text-slate-900 shadow-xs transition">
+                🖥️ Full
+              </button>
+            </div>
+
+            <button type="button" onclick="openPreviewNewTab()" class="text-xs text-indigo-600 hover:underline font-semibold px-1.5">
+              အပြည့်ကြည့်မည် ↗
+            </button>
+          </div>
+        </div>
+
+        <!-- Helper Tip Strip -->
+        <div id="direct-edit-hint" class="px-4 py-2 bg-indigo-50/80 border-b border-indigo-100 text-xs text-indigo-900 flex items-center justify-between gap-2">
+          <span>
+            💡 <strong>တိုက်ရိုက်ပြင်ဆင်နည်း:</strong> အောက်ပါ Template ပေါ်က ပြင်ချင်တဲ့ <strong>စာသား၊ ခလုတ် (သို့) ပုံ</strong> ကို တိုက်ရိုက်ထောက်ပြီး စာရိုက်ပြင်နိုင်ပါသည်။ Page တစ်ခုထက်ပိုပါက အပေါ်က <strong>Page 1, 2, 3</strong> ကို နှိပ်ပြောင်းပါ။
+          </span>
+          <button type="button" onclick="document.getElementById('direct-edit-hint').classList.add('hidden')" class="text-indigo-500 hover:text-indigo-800 font-bold px-1.5 shrink-0">✕</button>
+        </div>
+
+        <!-- Preview Stage -->
+        <div id="preview-stage" class="preview-stage-bg flex-1 flex justify-center items-stretch min-h-[72vh] p-0 sm:p-4 transition-all">
+          <div id="preview-frame-shell" class="w-full bg-white shadow-md overflow-hidden transition-all duration-200 flex flex-col">
+            <iframe id="live-preview" class="w-full flex-1 min-h-[70vh] bg-white border-0"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLOATING CONTEXT BAR (APPEARS RIGHT NEXT TO TAPPED ELEMENT ON TEMPLATE) -->
+    <div id="inline-context-bar" class="fixed z-40 hidden bg-slate-900 text-white rounded-xl shadow-2xl border border-slate-700 p-2.5 max-w-[92vw] sm:max-w-md transition-all">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="ctx-badge" class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-500 text-white shrink-0">
+          ✏️ စာသားပြင်နေသည်
+        </span>
+
+        <!-- Link URL Editor (shown when tapping an <a> tag) -->
+        <div id="ctx-link-wrap" class="hidden flex items-center gap-1.5 flex-1 min-w-[180px]">
+          <span class="text-[11px] text-slate-300 shrink-0">Link:</span>
+          <input id="ctx-link-input" type="text" placeholder="https://..."
+            class="w-full px-2.5 py-1 text-xs bg-slate-800 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <!-- Image Upload / URL Editor (shown when tapping an <img> tag) -->
+        <div id="ctx-img-wrap" class="hidden flex flex-wrap items-center gap-1.5 flex-1">
+          <label class="cursor-pointer px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shrink-0">
+            📷 ပုံရွေးမည်
+            <input id="ctx-img-file" type="file" accept="image/*" class="hidden" onchange="handleInlineImageFile(event)" />
+          </label>
+          <input id="ctx-img-url" type="text" placeholder="သို့မဟုတ် ပုံ Link ထည့်ပါ..."
+            class="flex-1 min-w-[140px] px-2.5 py-1 text-xs bg-slate-800 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <!-- Trigger Button Action (shown when tapping a <button> or clickable trigger) -->
+        <button type="button" id="ctx-trigger-btn" onclick="triggerActiveElementClick()"
+          class="hidden px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0">
+          👆 ခလုတ်နှိပ်ကြည့်မည်
+        </button>
+
+        <button type="button" onclick="finishInlineEdit()"
+          class="ml-auto px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+          ✓ ပြီးပြီ
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 3: USER SAVED LINKS -->
+    <section id="tab-mylinks" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">ကျွန်ုပ်၏ Link များ (My Saved Links)</h2>
+        <p id="mylinks-subtitle" class="text-sm text-slate-500 mt-1">
+          Admin မှ ငွေလွှဲစစ်ဆေးပြီး <span class="font-semibold text-emerald-600">Approved</span> ပေးလိုက်သည်နှင့် သင့် Gmail အကောင့်ထဲတွင် Link ကို အမြဲတမ်း သိမ်းဆည်းပေးထားမည်ဖြစ်ပါသည်။
+        </p>
+      </div>
+
+      <div id="mylinks-requires-login" class="hidden bg-white p-10 rounded-xl border border-slate-200 text-center space-y-4">
+        <div class="text-3xl">🔐</div>
+        <h3 class="text-base font-bold text-slate-800">Gmail အကောင့်ဖြင့် အရင်ဝင်ရောက်ပါ</h3>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">ကိုယ်တိုင် Edit ထားသော Link များကို သိမ်းဆည်းရန်နှင့် ပြန်လည်ရယူရန် Gmail Account ဖြင့် Login ဝင်ရန် လိုအပ်ပါသည်။</p>
+        <button type="button" onclick="loginWithGoogle()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg">
+          Gmail ဖြင့် Login ဝင်မည်
+        </button>
+      </div>
+
+      <div id="mylinks-list" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 4: OWNER UPLOAD & APPROVAL CONTROL (OWNER ONLY) -->
+    <section id="tab-owner" class="hidden space-y-6">
+      <div id="owner-workspace" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Upload New Editable HTML Template -->
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+              <h2 class="text-lg font-bold text-slate-900">Owner: Editable Template အသစ်တင်ရန်</h2>
+              <p class="text-xs text-slate-500 mt-0.5">HTML File Upload တင်လိုက်ရုံဖြင့် User များ Template ပေါ်တွင် တိုက်ရိုက်ထောက်၍ Edit နိုင်ပါမည်။</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Template အမည်</label>
+                <input id="tpl-title" type="text" placeholder="ဥပမာ - 3-Page Love Letter Card"
+                  class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ဈေးနှုန်း (MMK)</label>
+                <input id="tpl-price" type="number" min="0" step="500" placeholder="ဥပမာ - 3000" value="3000"
+                  class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-semibold text-emerald-700" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">အကြောင်းအရာ အကျဉ်း (Description)</label>
+              <input id="tpl-desc" type="text" placeholder="လုပ်ငန်းသုံး Website / Romantic Card Template..."
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Owner ထည့်ပေးထားမည့် Demo Link (URL)</label>
+              <input id="tpl-demo-url" type="url" placeholder="မထည့်ပါက Auto Demo Link ထွက်ပါမည်"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">HTML File Upload လုပ်ရန် (.html)</label>
+              <input id="tpl-file-input" type="file" accept=".html,.htm" onchange="handleOwnerFileUpload(event)"
+                class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-600 space-y-1">
+              <div class="font-semibold text-slate-700">💡 Owner အတွက် အကြံပြုချက်:</div>
+              <p>Page များစွာပါသော Template များတွင် <code class="bg-slate-200 px-1 rounded">class="page"</code> သို့မဟုတ် <code class="bg-slate-200 px-1 rounded">id="page1"</code>, <code class="bg-slate-200 px-1 rounded">id="page2"</code> သုံးထားပါက Editor အပေါ်ဘားတွင် Page 1, 2, 3 အဖြစ် အလိုအလျောက် ပေါ်ပါမည်။</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">HTML Source (Owner သာ မြင်ရပါမည်)</label>
+              <textarea id="tpl-code" rows="4" placeholder="<!DOCTYPE html><html>...</html>"
+                class="code-area w-full p-3 text-xs border border-slate-300 rounded-lg"></textarea>
+            </div>
+
+            <button type="button" onclick="uploadOwnerTemplate()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm py-2.5 rounded-lg transition">
+              Template ကို Upload တင်မည်
+            </button>
+          </div>
+
+          <!-- Approval Queue -->
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Approval Queue & Payment Slips</h2>
+                <p class="text-xs text-slate-500 mt-0.5">User ပို့ထားသော Payment Screenshot ကို စစ်ဆေးပြီး Approve ပေးပါ။</p>
+              </div>
+              <span class="px-2.5 py-1 text-xs font-medium bg-sky-100 text-sky-800 rounded-full">Live Sync</span>
+            </div>
+
+            <div id="approval-queue-list" class="space-y-3 max-h-[540px] overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Manage Uploaded Templates -->
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <h3 class="text-base font-bold text-slate-900">တင်ထားပြီးသော Template များ စီမံရန်</h3>
+          <div id="owner-templates-list" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PAYMENT & SCREENSHOT MODAL (FOR REGULAR USERS) -->
+  <div id="payment-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="min-h-full flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold">💳 ငွေပေးချေမှု အတည်ပြုရန်</h3>
+            <p class="text-xs text-slate-300 mt-0.5">ငွေလွှဲပြီး Payment Screenshot တင်ပေးပါ</p>
+          </div>
+          <button type="button" onclick="closePaymentModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-sm">✕</button>
+        </div>
+
+        <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+          <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs text-indigo-700 font-medium">ထုတ်ယူမည့် Link ၏ ကျသင့်ငွေ</div>
+              <div id="pay-modal-title" class="text-sm font-bold text-slate-900 mt-0.5">My Bio Link</div>
+            </div>
+            <div class="text-right">
+              <span id="pay-modal-price" class="inline-block px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-base shadow-xs">
+                3,000 MMK
+              </span>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold text-slate-700">အောက်ပါ Account များသို့ ငွေလွှဲပေးပါ (Copy နှိပ်၍ ဖုန်းနံပါတ်ယူနိုင်ပါသည်)</div>
+
+            <!-- KPay -->
+            <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/60 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">KPay</div>
+                <div>
+                  <div class="text-xs font-semibold text-blue-900">KBZPay (KPay)</div>
+                  <div class="text-sm font-bold text-slate-900 tracking-wide">09707721727</div>
+                  <div class="text-xs text-slate-600">Kyi Khant Kyaw</div>
+                </div>
+              </div>
+              <button type="button" onclick="copyPhoneNumber('09707721727', this)" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0">
+                📋 Copy
+              </button>
+            </div>
+
+            <!-- Wave Pay -->
+            <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/60 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-amber-500 text-slate-900 font-bold text-xs flex items-center justify-center shrink-0">Wave</div>
+                <div>
+                  <div class="text-xs font-semibold text-amber-900">Wave Pay</div>
+                  <div class="text-sm font-bold text-slate-900 tracking-wide">09707721727</div>
+                  <div class="text-xs text-slate-600">Kyi Khant Kyaw</div>
+                </div>
+              </div>
+              <button type="button" onclick="copyPhoneNumber('09707721727', this)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-semibold transition shrink-0">
+                📋 Copy
+              </button>
+            </div>
+
+            <!-- AYA Pay -->
+            <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/60 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-rose-600 text-white font-bold text-xs flex items-center justify-center shrink-0">AYA</div>
+                <div>
+                  <div class="text-xs font-semibold text-rose-900">AYA Pay</div>
+                  <div class="text-sm font-bold text-slate-900 tracking-wide">09691437097</div>
+                  <div class="text-xs text-slate-600">Kyi Khant Kyaw</div>
+                </div>
+              </div>
+              <button type="button" onclick="copyPhoneNumber('09691437097', this)" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition shrink-0">
+                📋 Copy
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-slate-700">Payment Screenshot ထည့်ရန် <span class="text-red-500">*</span></label>
+
+            <div onclick="document.getElementById('payment-screenshot-input').click()"
+              class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50 hover:bg-indigo-50/30 rounded-xl p-4 text-center cursor-pointer transition">
+              <input id="payment-screenshot-input" type="file" accept="image/*" class="hidden" onchange="handlePaymentScreenshot(event)" />
+
+              <div id="payment-upload-placeholder" class="space-y-1.5 py-2">
+                <div class="text-2xl">🧾</div>
+                <div class="text-sm font-semibold text-slate-700">Payment Screenshot ပုံရွေးရန် နှိပ်ပါ</div>
+                <div class="text-xs text-slate-500">ငွေလွှဲပြေစာ (Screenshot) ပုံကို ထည့်သွင်းပေးပါ</div>
+              </div>
+
+              <div id="payment-preview-wrap" class="hidden space-y-2">
+                <img id="payment-preview-img" src="" alt="Payment Screenshot Preview" class="max-h-48 mx-auto rounded-lg border border-slate-200 shadow-xs object-contain" />
+                <div class="text-xs font-medium text-indigo-600">🔄 ပုံပြန်ပြောင်းလဲရန် နှိပ်ပါ</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex items-center gap-2.5">
+            <button type="button" onclick="closePaymentModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
+              မလုပ်တော့ပါ
+            </button>
+            <button type="button" id="btn-submit-payment" onclick="submitLinkWithPayment()" class="flex-[2] py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+              ✅ Admin ဆီပို့ပြီး Link ထုတ်မည်
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  <!-- INSTANT FREE LINK READY MODAL (FOR ADMIN / OWNER ACCOUNT) -->
+  <div id="instant-link-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs">
+    <div class="min-h-full flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 bg-emerald-600 text-white flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold">👑 Admin Free Link အသင့်ဖြစ်ပါပြီ!</h3>
+            <p class="text-xs text-emerald-100 mt-0.5">ငွေချေစရာမလိုဘဲ Link ကို တိုက်ရိုက်အသုံးပြုနိုင်ပါပြီ</p>
+          </div>
+          <button type="button" onclick="closeInstantLinkModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-sm">✕</button>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div id="instant-link-title" class="text-sm font-bold text-slate-900">My Bio Link</div>
+            <div class="flex items-center gap-2">
+              <input id="instant-link-url" type="text" readonly value="" class="flex-1 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-700 font-medium" />
+              <button type="button" onclick="copyInstantLink()" class="px-3.5 py-2 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shrink-0">
+                📋 Copy
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button type="button" onclick="closeInstantLinkModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">
+              ပိတ်မည်
+            </button>
+            <a id="instant-link-open" href="#" target="_blank" class="flex-1 text-center py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm">
+              Link ဖွင့်ကြည့်မည် ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
+  <!-- ADMIN PAYMENT SLIP PREVIEW MODAL -->
+  <div id="admin-slip-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs">
+    <div class="min-h-full flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+          <div class="text-sm font-bold">🧾 Payment Screenshot စစ်ဆေးရန်</div>
+          <button type="button" onclick="closeAdminSlipModal()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-xs">✕</button>
+        </div>
+        <div class="p-4 space-y-3">
+          <div id="admin-slip-info" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200"></div>
+          <div class="bg-slate-100 rounded-xl p-2 flex items-center justify-center max-h-[60vh] overflow-auto">
+            <img id="admin-slip-img" src="" alt="Payment Slip" class="max-h-[55vh] w-auto rounded-lg object-contain" />
+          </div>
+          <div id="admin-slip-actions" class="flex items-center gap-2 pt-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 hidden bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg z-50 max-w-sm"></div>
+
+  <script>
+    const OWNER_EMAIL = "kyikhantkyaw167298@gmail.com";
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDiy3nHnCs75cxvyvS9Edf-CyWWC7nYxgE",
       authDomain: "epostcards-f6ee2.firebaseapp.com",
@@ -28,71 +510,1485 @@
       appId: "1:433574571676:web:3cf6d13d774e3110ee4759"
     };
 
-    const app = initializeApp(FIREBASE_CONFIG);
-    const db = getFirestore(app);
-    const box = document.getElementById("status-box");
+    const DEFAULT_TEMPLATES = [
+      {
+        id: "tpl-bio-link",
+        title: "Personal Bio & Social Links Card",
+        description: "Creator များနှင့် Online Shop များအတွက် Link-in-Bio Template",
+        price: 3000,
+        demoUrl: "",
+        html: `<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bio Link</title>
+  <style>
+    body { font-family: sans-serif; background: linear-gradient(135deg, #1e1b4b, #312e81); color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .card { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); padding: 32px; border-radius: 20px; width: 90%; max-width: 380px; text-align: center; border: 1px solid rgba(255,255,255,0.2); }
+    .avatar { width: 84px; height: 84px; border-radius: 50%; background: #818cf8; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p { margin: 0 0 22px; color: #c7d2fe; font-size: 14px; }
+    .btn { display: block; background: white; color: #1e1b4b; text-decoration: none; padding: 13px; border-radius: 12px; font-weight: bold; margin-bottom: 12px; transition: 0.2s; }
+    .btn:hover { transform: translateY(-2px); background: #e0e7ff; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="avatar" data-editable="Logo စာလုံး (၁ လုံး)">A</div>
+    <h1 data-editable="အမည် / ဆိုင်အမည်">Aung Kyaw Moe</h1>
+    <p data-editable="မိတ်ဆက်စာသား">Digital Creator & Online Shop Owner</p>
+    <a class="btn" data-editable="ခလုတ် (၁)" href="https://t.me/username" target="_blank">Telegram မှ ဆက်သွယ်ရန်</a>
+    <a class="btn" data-editable="ခလုတ် (၂)" href="https://facebook.com" target="_blank">Facebook Page ကြည့်ရန်</a>
+    <a class="btn" data-editable="ခလုတ် (၃)" href="tel:+95900000000">ဖုန်းဆက်ရန်</a>
+  </div>
+</body>
+</html>`
+      }
+    ];
 
-    const params = new URLSearchParams(window.location.search);
-    // Support both ?id=proj_xxx and /p/proj_xxx
-    let projectId = params.get("id");
-    if (!projectId && window.location.pathname.includes("/p/")) {
-      projectId = window.location.pathname.split("/p/")[1].split("/")[0];
+    let auth = null;
+    let db = null;
+    let fs = {};
+    let firebaseReady = false;
+
+    let currentUser = JSON.parse(localStorage.getItem("ts_user") || "null");
+    let templates = JSON.parse(localStorage.getItem("ts_templates") || "null") || DEFAULT_TEMPLATES;
+    let userRequests = JSON.parse(localStorage.getItem("ts_requests") || "[]");
+    let activeTemplate = templates[0];
+    let workingDoc = null;
+    let editableNodesMap = [];
+    let detectedPagesCount = 0;
+    let currentPreviewPageIndex = -1; // -1 = Default/Flow, 0..N-1 = specific page
+    let canvasInteractionMode = "edit"; // "edit" | "interact"
+    let activeIframeEl = null;
+    let activeNodeIndex = null;
+    let unsubscribeProjects = null;
+    let selectedPaymentScreenshot = "";
+    let currentTab = "gallery";
+
+    function formatPriceMMK(price) {
+      const num = Number(price || 0);
+      if (num <= 0) return "အခမဲ့ (Free)";
+      return num.toLocaleString("en-US") + " MMK";
     }
 
-    const demoId = params.get("demo");
-    const isPreview = params.get("preview") === "1";
+    function getBaseUrl() {
+      return window.location.href.split("?")[0].split("#")[0].replace(/[^/]*$/, "");
+    }
 
-    async function loadContent() {
-      try {
-        if (demoId) {
-          const snap = await getDoc(doc(db, "templates", demoId));
-          if (!snap.exists()) {
-            box.innerHTML = "<h3>Template ရှာမတွေ့ပါ</h3>";
-            return;
-          }
-          document.open();
-          document.write(snap.data().html);
-          document.close();
-          return;
+    function isOwnerUser() {
+      if (!currentUser || !currentUser.email) return false;
+      return currentUser.email.trim().toLowerCase() === OWNER_EMAIL.toLowerCase();
+    }
+
+    function saveLocal() {
+      localStorage.setItem("ts_templates", JSON.stringify(templates));
+      localStorage.setItem("ts_requests", JSON.stringify(userRequests));
+      if (currentUser) localStorage.setItem("ts_user", JSON.stringify(currentUser));
+      else localStorage.removeItem("ts_user");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 4000);
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      return Promise.resolve();
+    }
+
+    function copyPhoneNumber(phone, btnEl) {
+      copyTextSafe(phone).then(() => {
+        showToast("ဖုန်းနံပါတ် " + phone + " ကို Copy ကူးပြီးပါပြီ!");
+        if (btnEl) {
+          const orig = btnEl.textContent;
+          btnEl.textContent = "✅ Copied!";
+          setTimeout(() => { btnEl.textContent = orig; }, 2000);
+        }
+      });
+    }
+
+    function switchTab(tabName) {
+      finishInlineEdit();
+      // Block regular users or logged-out visitors from accessing Owner tab
+      if (tabName === "owner" && !isOwnerUser()) {
+        tabName = "gallery";
+      }
+      currentTab = tabName;
+
+      ["gallery", "editor", "mylinks", "owner"].forEach(id => {
+        const section = document.getElementById("tab-" + id);
+        if (section) section.classList.add("hidden");
+
+        const nav = document.getElementById("nav-" + id);
+        if (nav) {
+          nav.classList.remove("bg-indigo-50", "text-indigo-700");
+          nav.classList.add("text-slate-600");
         }
 
-        if (!projectId) {
-          box.innerHTML = "<h3>Link မှားယွင်းနေပါသည်</h3><p>Project ID မပါဝင်ပါ။</p>";
-          return;
+        const mnav = document.getElementById("mnav-" + id);
+        if (mnav) {
+          mnav.classList.remove("bg-indigo-50", "text-indigo-700");
+          mnav.classList.add("text-slate-600");
         }
+      });
 
-        const snap = await getDoc(doc(db, "user_projects", projectId));
-        if (!snap.exists()) {
-          // Fallback to localStorage if testing offline on same browser
-          const localList = JSON.parse(localStorage.getItem("ts_requests") || "[]");
-          const localItem = localList.find(r => r.id === projectId);
-          if (localItem && (localItem.status === "approved" || isPreview)) {
-            document.open();
-            document.write(localItem.html);
-            document.close();
-            return;
-          }
-          box.innerHTML = "<h3>စာမျက်နှာ ရှာမတွေ့ပါ</h3><p>Link ဖျက်လိုက်ခြင်း သို့မဟုတ် မရှိသေးခြင်း ဖြစ်နိုင်ပါသည်။</p>";
-          return;
+      const target = document.getElementById("tab-" + tabName);
+      if (target) target.classList.remove("hidden");
+
+      const activeNav = document.getElementById("nav-" + tabName);
+      if (activeNav) {
+        activeNav.classList.add("bg-indigo-50", "text-indigo-700");
+        activeNav.classList.remove("text-slate-600");
+      }
+
+      const activeMnav = document.getElementById("mnav-" + tabName);
+      if (activeMnav) {
+        activeMnav.classList.add("bg-indigo-50", "text-indigo-700");
+        activeMnav.classList.remove("text-slate-600");
+      }
+
+      renderAll();
+    }
+
+    async function loginWithGoogle() {
+      if (firebaseReady) {
+        try {
+          const provider = new fs.GoogleAuthProvider();
+          await fs.signInWithPopup(auth, provider);
+          showToast("Gmail အကောင့်ဖြင့် ဝင်ရောက်ပြီးပါပြီ!");
+        } catch (err) {
+          alert("Gmail Login Error: " + err.message);
         }
+        return;
+      }
 
-        const data = snap.data();
-        if (data.status !== "approved" && !isPreview) {
-          box.innerHTML = "<h3>⏳ Owner Approval စောင့်ဆိုင်းနေဆဲ ဖြစ်ပါသည်</h3><p>Owner မှ ခွင့်ပြုပြီးမှသာ ဤ Link ကို အများပြည်သူ ကြည့်ရှုနိုင်ပါမည်။</p>";
-          return;
-        }
+      const demoEmail = prompt("Local Test Mode ဖြင့် စမ်းသုံးရန် Gmail ရိုက်ထည့်ပါ:", "user@gmail.com");
+      if (!demoEmail || !demoEmail.includes("@")) return;
+      currentUser = {
+        uid: "local-" + btoa(demoEmail).slice(0, 10),
+        name: demoEmail.split("@")[0],
+        email: demoEmail.trim(),
+        photo: "https://ui-avatars.com/api/?background=4f46e5&color=fff&name=" + encodeURIComponent(demoEmail[0])
+      };
+      saveLocal();
+      if (!isOwnerUser() && currentTab === "owner") {
+        switchTab("gallery");
+      } else {
+        renderAll();
+      }
+      showToast("ဝင်ရောက်ပြီးပါပြီ (" + demoEmail + ")");
+    }
 
-        // Render the user's customized HTML page
-        document.open();
-        document.write(data.html);
-        document.close();
+    async function logoutUser() {
+      if (firebaseReady) {
+        await fs.signOut(auth);
+      }
+      currentUser = null;
+      saveLocal();
+      if (currentTab === "owner") {
+        switchTab("gallery");
+      } else {
+        renderAll();
+      }
+      showToast("အကောင့်မှ ထွက်လိုက်ပါပြီ");
+    }
 
-      } catch (err) {
-        box.innerHTML = `<h3>Error ဖြစ်ပေါ်နေပါသည်</h3><p>${err.message}</p>`;
+    function openOriginalDemo(e, tplId) {
+      const tpl = templates.find(t => t.id === tplId);
+      if (!tpl) return;
+      if (!tpl.demoUrl) {
+        e.preventDefault();
+        const win = window.open("", "_blank");
+        win.document.write(tpl.html);
+        win.document.close();
       }
     }
 
-    loadContent();
+    // =========================================================================
+    // DIRECT TAP-TO-EDIT & MULTI-PAGE VISUAL EDITOR ENGINE
+    // =========================================================================
+
+    function syncProjectTitleToDoc(val) {
+      if (workingDoc) {
+        workingDoc.title = val;
+      }
+    }
+
+    function isEditableElementCandidate(el) {
+      if (!el || !el.tagName) return false;
+      const tag = el.tagName.toUpperCase();
+      if (["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "PATH", "CANVAS", "IFRAME", "VIDEO", "AUDIO", "INPUT", "TEXTAREA", "SELECT", "OPTION", "BR", "HR"].includes(tag)) {
+        return false;
+      }
+      if (tag === "IMG") return true;
+
+      const allowedTags = ["H1", "H2", "H3", "H4", "H5", "H6", "P", "A", "BUTTON", "SPAN", "LI", "LABEL", "DIV", "BLOCKQUOTE", "SMALL", "STRONG", "B", "I", "EM", "TD", "TH"];
+      if (!allowedTags.includes(tag)) return false;
+
+      // Skip container elements that hold child blocks (so we tap the actual text leaf, not the whole card)
+      const hasComplexChild = Array.from(el.children).some(child => {
+        const cTag = child.tagName.toUpperCase();
+        return !["BR", "STRONG", "B", "I", "EM", "U", "SMALL"].includes(cTag);
+      });
+      if (hasComplexChild) return false;
+
+      const text = (el.textContent || "").trim();
+      const hasHref = tag === "A" && el.getAttribute("href");
+      return Boolean(text || hasHref);
+    }
+
+    function buildVisualEditor(htmlString) {
+      finishInlineEdit();
+      const parser = new DOMParser();
+      workingDoc = parser.parseFromString(htmlString, "text/html");
+      editableNodesMap = [];
+      currentPreviewPageIndex = -1;
+      canvasInteractionMode = "edit";
+
+      // Index all editable elements cleanly in workingDoc
+      let idxCounter = 0;
+      const explicitNodes = workingDoc.body ? workingDoc.body.querySelectorAll("[data-editable]") : [];
+      if (explicitNodes.length > 0) {
+        explicitNodes.forEach(el => {
+          el.setAttribute("data-ts-node", String(idxCounter));
+          editableNodesMap[idxCounter] = el;
+          idxCounter++;
+        });
+      } else if (workingDoc.body) {
+        const allCandidates = workingDoc.body.querySelectorAll("*");
+        allCandidates.forEach(el => {
+          if (isEditableElementCandidate(el)) {
+            el.setAttribute("data-ts-node", String(idxCounter));
+            editableNodesMap[idxCounter] = el;
+            idxCounter++;
+          }
+        });
+      }
+
+      updateModeToggleUI();
+      mountEditableIframe();
+    }
+
+    function getCompiledHtml() {
+      if (!workingDoc) return activeTemplate ? activeTemplate.html : "";
+      const clone = workingDoc.documentElement.cloneNode(true);
+      clone.querySelectorAll("[data-ts-node]").forEach(el => el.removeAttribute("data-ts-node"));
+      clone.querySelectorAll("[data-ts-page-idx]").forEach(el => el.removeAttribute("data-ts-page-idx"));
+      return "<!DOCTYPE html>\n" + clone.outerHTML;
+    }
+
+    function mountEditableIframe() {
+      const iframe = document.getElementById("live-preview");
+      if (!iframe || !workingDoc) return;
+
+      iframe.onload = () => {
+        try {
+          setupIframeDirectEditing(iframe);
+        } catch (err) {
+          console.error("Iframe inline setup error:", err);
+        }
+      };
+
+      iframe.srcdoc = "<!DOCTYPE html>\n" + workingDoc.documentElement.outerHTML;
+    }
+
+    function detectPagesInDocument(doc) {
+      if (!doc || !doc.body) return [];
+
+      // 1. Explicit page/step/screen containers
+      const explicitSelectors = [
+        "[data-page]",
+        ".page",
+        ".screen",
+        ".step",
+        ".slide",
+        ".card-page",
+        "[id^='page']",
+        "[id^='step']",
+        "[id^='screen']"
+      ];
+
+      for (const sel of explicitSelectors) {
+        const matches = Array.from(doc.body.querySelectorAll(sel)).filter(el => {
+          // Ensure it's a container with content, not a small indicator dot
+          return (el.textContent || "").trim().length > 0 || el.querySelector("img");
+        });
+        // Filter out nested matches inside another matched page
+        const topMatches = matches.filter(el => !matches.some(other => other !== el && other.contains(el)));
+        if (topMatches.length >= 2 && topMatches.length <= 15) {
+          return topMatches;
+        }
+      }
+
+      // 2. Sibling blocks where some are hidden (e.g., Page 1 visible, Page 2 & 3 display:none)
+      const containersToCheck = [doc.body, ...Array.from(doc.body.querySelectorAll("main, .container, .app, .wrapper, .card, #app"))];
+      for (const container of containersToCheck) {
+        const blockKids = Array.from(container.children).filter(el => {
+          const tag = el.tagName.toUpperCase();
+          return ["DIV", "SECTION", "ARTICLE"].includes(tag) && ((el.textContent || "").trim().length > 0 || el.querySelector("img"));
+        });
+        if (blockKids.length >= 2 && blockKids.length <= 12) {
+          const hasHiddenSibling = blockKids.some(kid => {
+            const st = kid.getAttribute("style") || "";
+            const cls = kid.className || "";
+            return /display\s*:\s*none/i.test(st) || /\bhidden\b/.test(cls) || kid.hasAttribute("hidden");
+          });
+          if (hasHiddenSibling) {
+            return blockKids;
+          }
+        }
+      }
+
+      return [];
+    }
+
+    function setupIframeDirectEditing(iframe) {
+      const iDoc = iframe.contentDocument;
+      if (!iDoc || !iDoc.body) return;
+
+      // Inject clean editor hover/focus styles into iframe (never saved to workingDoc)
+      let helperStyle = iDoc.getElementById("ts-inline-editor-style");
+      if (!helperStyle) {
+        helperStyle = iDoc.createElement("style");
+        helperStyle.id = "ts-inline-editor-style";
+        helperStyle.textContent = `
+          html[data-ts-mode="edit"] [data-ts-node] {
+            cursor: text !important;
+            transition: outline 0.15s ease, background-color 0.15s ease !important;
+          }
+          html[data-ts-mode="edit"] [data-ts-node]:hover {
+            outline: 2px dashed #6366f1 !important;
+            outline-offset: 3px !important;
+            border-radius: 4px;
+          }
+          html[data-ts-mode="edit"] img[data-ts-node] {
+            cursor: pointer !important;
+          }
+          html[data-ts-mode="edit"] [data-ts-editing="true"] {
+            outline: 2.5px solid #4f46e5 !important;
+            outline-offset: 3px !important;
+            background-color: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 4px;
+          }
+          .ts-force-hide-page {
+            display: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+          }
+          .ts-force-show-page {
+            opacity: 1 !important;
+            visibility: visible !important;
+            pointer-events: auto !important;
+            transform: none !important;
+          }
+        `;
+        iDoc.head.appendChild(helperStyle);
+      }
+
+      iDoc.documentElement.setAttribute("data-ts-mode", canvasInteractionMode);
+
+      // Detect pages and build Page 1, Page 2, Page 3 switcher bar
+      const pages = detectPagesInDocument(iDoc);
+      detectedPagesCount = pages.length;
+      pages.forEach((pEl, idx) => pEl.setAttribute("data-ts-page-idx", String(idx)));
+      renderPageSwitcherBar(pages);
+
+      // Listen for clicks/taps inside the template
+      iDoc.addEventListener("click", (e) => {
+        if (canvasInteractionMode !== "edit") {
+          // In "interact" mode, let native buttons/envelopes run normally, and update page bar highlight if page changed
+          setTimeout(() => syncActivePageIndicatorFromIframe(), 120);
+          return;
+        }
+
+        const editableTarget = e.target.closest("[data-ts-node]");
+        if (editableTarget) {
+          e.preventDefault();
+          e.stopPropagation();
+          activateInlineElementEditor(iframe, editableTarget);
+        } else {
+          finishInlineEdit();
+        }
+      }, true);
+
+      // Keep floating bar positioned smoothly on scroll
+      iDoc.addEventListener("scroll", () => {
+        if (activeIframeEl) positionInlineContextBar();
+      }, true);
+    }
+
+    function renderPageSwitcherBar(pages) {
+      const bar = document.getElementById("page-switcher-bar");
+      if (!bar) return;
+
+      if (!pages || pages.length <= 1) {
+        bar.innerHTML = `
+          <button type="button" class="px-3 py-1 text-xs font-bold rounded-lg bg-indigo-600 text-white shadow-xs">
+            Page 1
+          </button>
+        `;
+        return;
+      }
+
+      // Default to Page 1 selected visually
+      if (currentPreviewPageIndex < 0) currentPreviewPageIndex = 0;
+
+      bar.innerHTML = pages.map((pEl, idx) => {
+        const customTitle = pEl.getAttribute("data-page-title");
+        const label = customTitle ? `Page ${idx + 1}: ${customTitle}` : `Page ${idx + 1}`;
+        const isActive = idx === currentPreviewPageIndex;
+        return `
+          <button type="button" onclick="selectPreviewPage(${idx})"
+            class="px-3 py-1 text-xs font-bold rounded-lg transition ${isActive
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-white text-slate-700 border border-slate-300 hover:bg-indigo-50 hover:text-indigo-700"}">
+            ${label}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectPreviewPage(pageIdx) {
+      finishInlineEdit();
+      const iframe = document.getElementById("live-preview");
+      const iDoc = iframe?.contentDocument;
+      if (!iDoc) return;
+
+      const pages = Array.from(iDoc.querySelectorAll("[data-ts-page-idx]"));
+      if (pages.length <= 1) return;
+
+      currentPreviewPageIndex = pageIdx;
+
+      // Determine layout display type (flex, grid, or block) from whichever page is currently visible
+      let preferredDisplay = "flex";
+      const currentlyVisible = pages.find(p => iDoc.defaultView.getComputedStyle(p).display !== "none");
+      if (currentlyVisible) {
+        const compDisp = iDoc.defaultView.getComputedStyle(currentlyVisible).display;
+        if (compDisp && compDisp !== "none") preferredDisplay = compDisp;
+      }
+
+      pages.forEach((pEl, idx) => {
+        if (idx === pageIdx) {
+          pEl.classList.remove("ts-force-hide-page", "hidden");
+          pEl.classList.add("ts-force-show-page", "active");
+          pEl.removeAttribute("hidden");
+          const cs = iDoc.defaultView.getComputedStyle(pEl);
+          if (cs.display === "none") {
+            pEl.style.setProperty("display", preferredDisplay, "important");
+          }
+          if (cs.position === "fixed" || cs.position === "absolute") {
+            pEl.style.setProperty("z-index", "10", "important");
+          }
+        } else {
+          pEl.classList.remove("ts-force-show-page", "active");
+          pEl.classList.add("ts-force-hide-page");
+          pEl.style.setProperty("display", "none", "important");
+        }
+      });
+
+      renderPageSwitcherBar(pages);
+      showToast(`Page ${pageIdx + 1} သို့ ပြောင်းလိုက်ပါပြီ — စာသားများကို တိုက်ရိုက်ထောက်ပြင်နိုင်ပါသည်`);
+    }
+
+    function syncActivePageIndicatorFromIframe() {
+      const iframe = document.getElementById("live-preview");
+      const iDoc = iframe?.contentDocument;
+      if (!iDoc) return;
+      const pages = Array.from(iDoc.querySelectorAll("[data-ts-page-idx]"));
+      if (pages.length <= 1) return;
+
+      const visibleIdx = pages.findIndex(p => {
+        const cs = iDoc.defaultView.getComputedStyle(p);
+        return cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity) > 0.1;
+      });
+      if (visibleIdx !== -1 && visibleIdx !== currentPreviewPageIndex) {
+        currentPreviewPageIndex = visibleIdx;
+        renderPageSwitcherBar(pages);
+      }
+    }
+
+    function setCanvasInteractionMode(mode) {
+      finishInlineEdit();
+      canvasInteractionMode = mode;
+      const iframe = document.getElementById("live-preview");
+      if (iframe?.contentDocument?.documentElement) {
+        iframe.contentDocument.documentElement.setAttribute("data-ts-mode", mode);
+      }
+      updateModeToggleUI();
+      if (mode === "edit") {
+        showToast("✏️ စာထောက်ပြင်မည့် Mode — Template ပေါ်က စာသားကို တိုက်ရိုက်နှိပ်ပြင်ပါ");
+      } else {
+        showToast("👆 ခလုတ်နှိပ်ကြည့်မည့် Mode — Template ခလုတ်များကို နှိပ်စမ်းနိုင်ပါသည်");
+      }
+    }
+
+    function updateModeToggleUI() {
+      const editBtn = document.getElementById("mode-btn-edit");
+      const intBtn = document.getElementById("mode-btn-interact");
+      if (!editBtn || !intBtn) return;
+
+      if (canvasInteractionMode === "edit") {
+        editBtn.className = "px-2.5 py-1 text-xs font-bold rounded-md bg-indigo-600 text-white shadow-xs transition";
+        intBtn.className = "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900 transition";
+      } else {
+        intBtn.className = "px-2.5 py-1 text-xs font-bold rounded-md bg-amber-500 text-slate-950 shadow-xs transition";
+        editBtn.className = "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900 transition";
+      }
+    }
+
+    function setPreviewViewport(mode) {
+      const shell = document.getElementById("preview-frame-shell");
+      const mBtn = document.getElementById("vp-btn-mobile");
+      const fBtn = document.getElementById("vp-btn-full");
+      if (!shell) return;
+
+      if (mode === "mobile") {
+        shell.style.maxWidth = "395px";
+        shell.classList.add("rounded-[28px]", "border-4", "border-slate-800", "my-2");
+        if (mBtn && fBtn) {
+          mBtn.className = "px-2.5 py-1 text-xs font-bold rounded-md bg-white text-slate-900 shadow-xs transition";
+          fBtn.className = "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900 transition";
+        }
+      } else {
+        shell.style.maxWidth = "100%";
+        shell.classList.remove("rounded-[28px]", "border-4", "border-slate-800", "my-2");
+        if (mBtn && fBtn) {
+          fBtn.className = "px-2.5 py-1 text-xs font-bold rounded-md bg-white text-slate-900 shadow-xs transition";
+          mBtn.className = "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900 transition";
+        }
+      }
+      if (activeIframeEl) positionInlineContextBar();
+    }
+
+    function syncIframeElementBackToWorkingDoc(iframeEl, nodeIdx) {
+      const targetDocEl = editableNodesMap[nodeIdx];
+      if (!iframeEl || !targetDocEl || !workingDoc) return;
+
+      if (iframeEl.tagName.toUpperCase() === "IMG") {
+        targetDocEl.setAttribute("src", iframeEl.getAttribute("src") || "");
+        return;
+      }
+
+      // Extract clean text preserving line breaks (<br>) without leaking contenteditable wrapper tags
+      const rawHtml = iframeEl.innerHTML
+        .replace(/<div><br\s*\/?><\/div>/gi, "\n")
+        .replace(/<\/div>\s*<div[^>]*>/gi, "\n")
+        .replace(/<div[^>]*>/gi, "\n")
+        .replace(/<\/div>/gi, "")
+        .replace(/<br\s*\/?>/gi, "\n");
+
+      const tmp = document.createElement("div");
+      tmp.innerHTML = rawHtml;
+      const cleanText = tmp.textContent || "";
+
+      while (targetDocEl.firstChild) {
+        targetDocEl.removeChild(targetDocEl.firstChild);
+      }
+
+      const lines = cleanText.split("\n");
+      lines.forEach((line, i) => {
+        if (i > 0) targetDocEl.appendChild(workingDoc.createElement("br"));
+        targetDocEl.appendChild(workingDoc.createTextNode(line));
+      });
+    }
+
+    function activateInlineElementEditor(iframe, iframeEl) {
+      if (activeIframeEl && activeIframeEl !== iframeEl) {
+        finishInlineEdit();
+      }
+
+      const nodeIdx = Number(iframeEl.getAttribute("data-ts-node"));
+      const targetDocEl = editableNodesMap[nodeIdx];
+      if (!targetDocEl) return;
+
+      activeIframeEl = iframeEl;
+      activeNodeIndex = nodeIdx;
+      iframeEl.setAttribute("data-ts-editing", "true");
+
+      const tag = iframeEl.tagName.toUpperCase();
+      const ctxBar = document.getElementById("inline-context-bar");
+      const badge = document.getElementById("ctx-badge");
+      const linkWrap = document.getElementById("ctx-link-wrap");
+      const linkInput = document.getElementById("ctx-link-input");
+      const imgWrap = document.getElementById("ctx-img-wrap");
+      const imgUrlInput = document.getElementById("ctx-img-url");
+      const triggerBtn = document.getElementById("ctx-trigger-btn");
+
+      linkWrap.classList.add("hidden");
+      imgWrap.classList.add("hidden");
+      triggerBtn.classList.add("hidden");
+
+      if (tag === "IMG") {
+        badge.textContent = "🖼️ ပုံပြောင်းရန်";
+        imgWrap.classList.remove("hidden");
+        imgUrlInput.value = iframeEl.getAttribute("src") || "";
+        imgUrlInput.oninput = (ev) => {
+          iframeEl.setAttribute("src", ev.target.value);
+          targetDocEl.setAttribute("src", ev.target.value);
+        };
+      } else {
+        badge.textContent = tag === "A" || tag === "BUTTON" ? "🔘 ခလုတ်စာသားပြင်နေသည်" : "✏️ စာသားတိုက်ရိုက်ပြင်ပါ";
+        iframeEl.contentEditable = "true";
+        iframeEl.focus();
+
+        iframeEl.oninput = () => {
+          syncIframeElementBackToWorkingDoc(iframeEl, nodeIdx);
+          positionInlineContextBar();
+        };
+
+        iframeEl.onkeydown = (ev) => {
+          if (ev.key === "Escape") {
+            ev.preventDefault();
+            finishInlineEdit();
+          }
+        };
+
+        if (tag === "A") {
+          linkWrap.classList.remove("hidden");
+          linkInput.value = targetDocEl.getAttribute("href") || "";
+          linkInput.oninput = (ev) => {
+            iframeEl.setAttribute("href", ev.target.value);
+            targetDocEl.setAttribute("href", ev.target.value);
+          };
+        }
+
+        if (tag === "BUTTON" || (tag === "A" && (!targetDocEl.getAttribute("href") || targetDocEl.getAttribute("href").startsWith("#") || targetDocEl.getAttribute("href").startsWith("javascript:")))) {
+          triggerBtn.classList.remove("hidden");
+        }
+      }
+
+      ctxBar.classList.remove("hidden");
+      positionInlineContextBar();
+    }
+
+    function positionInlineContextBar() {
+      const iframe = document.getElementById("live-preview");
+      const ctxBar = document.getElementById("inline-context-bar");
+      if (!iframe || !activeIframeEl || !ctxBar || ctxBar.classList.contains("hidden")) return;
+
+      const iframeRect = iframe.getBoundingClientRect();
+      const elRect = activeIframeEl.getBoundingClientRect();
+      const barRect = ctxBar.getBoundingClientRect();
+
+      const absTop = iframeRect.top + elRect.top;
+      const absBottom = iframeRect.top + elRect.bottom;
+      const absLeft = iframeRect.left + elRect.left;
+
+      let top = absTop - (barRect.height || 44) - 10;
+      if (top < 72) {
+        top = Math.min(window.innerHeight - (barRect.height || 44) - 12, absBottom + 10);
+      }
+
+      const maxLeft = Math.max(12, window.innerWidth - (barRect.width || 300) - 12);
+      const left = Math.min(maxLeft, Math.max(12, absLeft));
+
+      ctxBar.style.top = `${Math.round(top)}px`;
+      ctxBar.style.left = `${Math.round(left)}px`;
+    }
+
+    function handleInlineImageFile(event) {
+      const file = event.target.files[0];
+      if (!file || !activeIframeEl || activeNodeIndex === null) return;
+      const reader = new FileReader();
+      reader.onload = (r) => {
+        const dataUrl = r.target.result;
+        activeIframeEl.setAttribute("src", dataUrl);
+        if (editableNodesMap[activeNodeIndex]) {
+          editableNodesMap[activeNodeIndex].setAttribute("src", dataUrl);
+        }
+        document.getElementById("ctx-img-url").value = "(Uploaded Image)";
+        showToast("ပုံအသစ် ပြောင်းလဲပြီးပါပြီ!");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function triggerActiveElementClick() {
+      if (!activeIframeEl) return;
+      const elToClick = activeIframeEl;
+      finishInlineEdit();
+      // Temporarily allow native click handler (e.g., open envelope / go to Page 2 or Page 3)
+      const prevMode = canvasInteractionMode;
+      canvasInteractionMode = "interact";
+      elToClick.click();
+      setTimeout(() => {
+        canvasInteractionMode = prevMode;
+        syncActivePageIndicatorFromIframe();
+      }, 150);
+    }
+
+    function finishInlineEdit() {
+      if (activeIframeEl) {
+        if (activeNodeIndex !== null) {
+          syncIframeElementBackToWorkingDoc(activeIframeEl, activeNodeIndex);
+        }
+        activeIframeEl.removeAttribute("data-ts-editing");
+        if (activeIframeEl.isContentEditable) {
+          activeIframeEl.contentEditable = "false";
+        }
+        activeIframeEl = null;
+        activeNodeIndex = null;
+      }
+      const ctxBar = document.getElementById("inline-context-bar");
+      if (ctxBar) ctxBar.classList.add("hidden");
+    }
+
+    window.addEventListener("resize", () => {
+      if (activeIframeEl) positionInlineContextBar();
+    });
+
+    // =========================================================================
+
+    function updateEditorHeaderInfo() {
+      if (!activeTemplate) return;
+      document.getElementById("editing-template-label").textContent = "Template: " + activeTemplate.title;
+      const priceEl = document.getElementById("editing-template-price");
+      const reqBtn = document.getElementById("btn-request-link");
+
+      if (isOwnerUser()) {
+        priceEl.textContent = "👑 Admin Free (အခမဲ့)";
+        priceEl.className = "text-xs font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-md";
+        reqBtn.textContent = "⚡ Free Link တန်းထုတ်မည်";
+        reqBtn.className = "px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition";
+      } else {
+        priceEl.textContent = "ဈေးနှုန်း: " + formatPriceMMK(activeTemplate.price);
+        priceEl.className = "text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md";
+        reqBtn.textContent = "🔗 Link ထုတ်မည်";
+        reqBtn.className = "px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition";
+      }
+    }
+
+    function useTemplate(tplId) {
+      const tpl = templates.find(t => t.id === tplId);
+      if (!tpl) return;
+      activeTemplate = tpl;
+      document.getElementById("project-title").value = tpl.title;
+      updateEditorHeaderInfo();
+      buildVisualEditor(tpl.html);
+      switchTab("editor");
+      showToast("Template ပေါ်က စာသားများကို တိုက်ရိုက်ထောက်ပြီး ပြင်ဆင်နိုင်ပါပြီ");
+    }
+
+    function reopenSavedProjectInEditor(projectId) {
+      const req = userRequests.find(r => r.id === projectId);
+      if (!req || !req.html) return;
+      document.getElementById("project-title").value = req.title || "Untitled Page";
+      updateEditorHeaderInfo();
+      buildVisualEditor(req.html);
+      switchTab("editor");
+      showToast("သိမ်းထားသော Page ကို တိုက်ရိုက်ပြန်လည်ပြင်ဆင်နိုင်ပါပြီ");
+    }
+
+    function resetToOriginal() {
+      if (!activeTemplate) return;
+      buildVisualEditor(activeTemplate.html);
+      showToast("မူလ Template အတိုင်း ပြန်လည်ထားရှိပြီးပါပြီ");
+    }
+
+    function openPreviewNewTab() {
+      finishInlineEdit();
+      const win = window.open("", "_blank");
+      win.document.write(getCompiledHtml());
+      win.document.close();
+    }
+
+    // --- PAYMENT MODAL & INSTANT ADMIN FREE LINK ---
+    async function openPaymentModal() {
+      finishInlineEdit();
+      if (!currentUser) {
+        showToast("Link ထုတ်ရန် Gmail အကောင့်ဖြင့် အရင် Login ဝင်ပေးပါ");
+        await loginWithGoogle();
+        if (!currentUser) return;
+      }
+
+      // Admin / Owner account gets Free Link immediately without payment or approval wait
+      if (isOwnerUser()) {
+        selectedPaymentScreenshot = "";
+        await submitLinkRequest(0, "", true);
+        return;
+      }
+
+      const price = Number(activeTemplate?.price || 0);
+      if (price <= 0) {
+        selectedPaymentScreenshot = "";
+        await submitLinkRequest(0, "", false);
+        return;
+      }
+
+      selectedPaymentScreenshot = "";
+      document.getElementById("payment-screenshot-input").value = "";
+      document.getElementById("payment-upload-placeholder").classList.remove("hidden");
+      document.getElementById("payment-preview-wrap").classList.add("hidden");
+
+      const title = document.getElementById("project-title").value.trim() || activeTemplate?.title || "Untitled Page";
+      document.getElementById("pay-modal-title").textContent = title;
+      document.getElementById("pay-modal-price").textContent = formatPriceMMK(price);
+      document.getElementById("payment-modal").classList.remove("hidden");
+    }
+
+    function closePaymentModal() {
+      document.getElementById("payment-modal").classList.add("hidden");
+    }
+
+    function showInstantLinkModal(title, url) {
+      document.getElementById("instant-link-title").textContent = title;
+      document.getElementById("instant-link-url").value = url;
+      document.getElementById("instant-link-open").href = url;
+      document.getElementById("instant-link-modal").classList.remove("hidden");
+    }
+
+    function closeInstantLinkModal() {
+      document.getElementById("instant-link-modal").classList.add("hidden");
+    }
+
+    function copyInstantLink() {
+      const url = document.getElementById("instant-link-url").value;
+      copyTextSafe(url).then(() => {
+        showToast("Free Link ကို Copy ကူးပြီးပါပြီ!");
+      });
+    }
+
+    function compressImageToDataUrl(file, maxSide = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w > h) {
+                h = Math.round((h * maxSide) / w);
+                w = maxSide;
+              } else {
+                w = Math.round((w * maxSide) / h);
+                h = maxSide;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePaymentScreenshot(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const compressedDataUrl = await compressImageToDataUrl(file, 900, 0.78);
+        selectedPaymentScreenshot = compressedDataUrl;
+        document.getElementById("payment-preview-img").src = compressedDataUrl;
+        document.getElementById("payment-upload-placeholder").classList.add("hidden");
+        document.getElementById("payment-preview-wrap").classList.remove("hidden");
+        showToast("Payment Screenshot ထည့်သွင်းပြီးပါပြီ");
+      } catch (err) {
+        alert("ပုံဖတ်ရာတွင် အမှားဖြစ်နေပါသည်: " + err.message);
+      }
+    }
+
+    async function submitLinkWithPayment() {
+      if (!selectedPaymentScreenshot) {
+        alert("ကျေးဇူးပြု၍ Payment Screenshot ပုံကို အရင်ထည့်ပေးပါ။");
+        return;
+      }
+      const price = Number(activeTemplate?.price || 0);
+      await submitLinkRequest(price, selectedPaymentScreenshot, false);
+    }
+
+    async function submitLinkRequest(price, paymentScreenshot, isAdminFree = false) {
+      finishInlineEdit();
+      const submitBtn = document.getElementById("btn-submit-payment");
+      const mainBtn = document.getElementById("btn-request-link");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Admin ဆီပို့နေပါသည်...";
+      }
+      if (mainBtn) {
+        mainBtn.disabled = true;
+        mainBtn.textContent = isAdminFree ? "Free Link ထုတ်ပေးနေပါသည်..." : "တောင်းဆိုမှု ပို့နေပါသည်...";
+      }
+
+      try {
+        const title = document.getElementById("project-title").value.trim() || "Untitled Page";
+        const customHtml = getCompiledHtml();
+        const projectId = "proj_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const basePath = getBaseUrl();
+        const publicUrl = `${basePath}view.html?id=${projectId}`;
+        const previewUrl = `${basePath}view.html?id=${projectId}&preview=1`;
+
+        const newReq = {
+          id: projectId,
+          title,
+          templateTitle: activeTemplate?.title || "",
+          price: isAdminFree ? 0 : Number(price || 0),
+          paymentScreenshot: isAdminFree ? "" : (paymentScreenshot || ""),
+          isAdminFree: Boolean(isAdminFree),
+          html: customHtml,
+          userEmail: currentUser.email,
+          userName: currentUser.name,
+          userUid: currentUser.uid,
+          status: isAdminFree ? "approved" : "pending",
+          approvedAt: isAdminFree ? new Date().toISOString() : "",
+          publicUrl,
+          createdAt: new Date().toLocaleString(),
+          createdAtMs: Date.now()
+        };
+
+        if (firebaseReady) {
+          await fs.setDoc(fs.doc(db, "user_projects", projectId), newReq);
+        } else {
+          userRequests.unshift(newReq);
+          saveLocal();
+        }
+
+        if (!isAdminFree) {
+          await fetch("/api/request-approval", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: projectId,
+              title,
+              price: Number(price || 0),
+              paymentScreenshot: paymentScreenshot || "",
+              userEmail: currentUser.email,
+              userName: currentUser.name,
+              publicUrl,
+              previewUrl
+            })
+          }).catch(() => {});
+        }
+
+        closePaymentModal();
+        selectedPaymentScreenshot = "";
+        switchTab("mylinks");
+
+        if (isAdminFree) {
+          copyTextSafe(publicUrl).catch(() => {});
+          showInstantLinkModal(title, publicUrl);
+          showToast("👑 Admin Free Link ထုတ်ပြီးပါပြီ! (Auto Copy ပြီး)");
+        } else {
+          showToast("Payment Screenshot နှင့် Link တောင်းဆိုမှုကို Admin ဆီပို့ပြီးပါပြီ!");
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "✅ Admin ဆီပို့ပြီး Link ထုတ်မည်";
+        }
+        if (mainBtn) {
+          mainBtn.disabled = false;
+          updateEditorHeaderInfo();
+        }
+      }
+    }
+
+    async function setRequestStatus(projectId, newStatus) {
+      if (!isOwnerUser()) return;
+      if (firebaseReady) {
+        await fs.updateDoc(fs.doc(db, "user_projects", projectId), {
+          status: newStatus,
+          approvedAt: new Date().toISOString()
+        });
+      } else {
+        const idx = userRequests.findIndex(r => r.id === projectId);
+        if (idx !== -1) {
+          userRequests[idx].status = newStatus;
+          saveLocal();
+          renderAll();
+        }
+      }
+      closeAdminSlipModal();
+      showToast(newStatus === "approved"
+        ? "✅ Approved ပေးလိုက်ပါပြီ! User အကောင့်ထဲတွင် Link ပွင့်သွားပါပြီ။"
+        : "❌ Reject လုပ်လိုက်ပါပြီ။");
+    }
+
+    async function deleteSavedProject(projectId) {
+      if (!isOwnerUser()) return;
+      if (!confirm("ဤ Link ကို ဖျက်ရန် သေချာပါသလား?")) return;
+      if (firebaseReady) {
+        await fs.deleteDoc(fs.doc(db, "user_projects", projectId));
+      } else {
+        userRequests = userRequests.filter(r => r.id !== projectId);
+        saveLocal();
+        renderAll();
+      }
+      showToast("Link ကို ဖျက်လိုက်ပါပြီ");
+    }
+
+    function copyLink(url) {
+      copyTextSafe(url).then(() => {
+        showToast("Link ကို Copy ကူးပြီးပါပြီ!");
+      });
+    }
+
+    function handleOwnerFileUpload(event) {
+      if (!isOwnerUser()) return;
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById("tpl-code").value = e.target.result;
+        if (!document.getElementById("tpl-title").value) {
+          document.getElementById("tpl-title").value = file.name.replace(/\.html?$/i, "");
+        }
+        showToast("HTML File ဖတ်ပြီးပါပြီ! Upload နှိပ်၍ တင်နိုင်ပါပြီ။");
+      };
+      reader.readAsText(file);
+    }
+
+    async function uploadOwnerTemplate() {
+      if (!isOwnerUser()) return;
+      const title = document.getElementById("tpl-title").value.trim();
+      const priceVal = document.getElementById("tpl-price").value;
+      const price = priceVal === "" ? 0 : Math.max(0, Number(priceVal));
+      const description = document.getElementById("tpl-desc").value.trim();
+      const demoUrl = document.getElementById("tpl-demo-url").value.trim();
+      const html = document.getElementById("tpl-code").value.trim();
+
+      if (!title || !html) {
+        alert("Template အမည်နှင့် HTML File ထည့်သွင်းပေးပါ။");
+        return;
+      }
+
+      const tplData = {
+        title,
+        price,
+        description,
+        demoUrl: demoUrl || "",
+        html,
+        createdAt: Date.now()
+      };
+
+      try {
+        if (firebaseReady) {
+          await fs.addDoc(fs.collection(db, "templates"), tplData);
+        } else {
+          templates.unshift({ id: "tpl-" + Date.now().toString(36), ...tplData });
+          saveLocal();
+        }
+
+        document.getElementById("tpl-title").value = "";
+        document.getElementById("tpl-price").value = "3000";
+        document.getElementById("tpl-desc").value = "";
+        document.getElementById("tpl-demo-url").value = "";
+        document.getElementById("tpl-code").value = "";
+        switchTab("gallery");
+        showToast("Owner Template အသစ်ကို Upload တင်ပြီးပါပြီ!");
+      } catch (err) {
+        alert("Upload Error: " + err.message);
+      }
+    }
+
+    async function editOwnerTemplatePrice(tplId) {
+      if (!isOwnerUser()) return;
+      const tpl = templates.find(t => t.id === tplId);
+      if (!tpl) return;
+      const input = prompt(`"${tpl.title}" အတွက် ဈေးနှုန်းအသစ် (MMK) ရိုက်ထည့်ပါ (0 = အခမဲ့):`, String(tpl.price || 0));
+      if (input === null) return;
+      const newPrice = Math.max(0, Number(input) || 0);
+
+      if (firebaseReady) {
+        await fs.updateDoc(fs.doc(db, "templates", tplId), { price: newPrice });
+      } else {
+        tpl.price = newPrice;
+        saveLocal();
+        renderAll();
+      }
+      if (activeTemplate && activeTemplate.id === tplId) {
+        activeTemplate.price = newPrice;
+        updateEditorHeaderInfo();
+      }
+      showToast("ဈေးနှုန်းကို " + formatPriceMMK(newPrice) + " သို့ ပြောင်းလဲပြီးပါပြီ");
+    }
+
+    async function deleteOwnerTemplate(tplId) {
+      if (!isOwnerUser()) return;
+      if (!confirm("ဤ Template ကို ဖျက်ရန် သေချာပါသလား?")) return;
+      if (firebaseReady) {
+        await fs.deleteDoc(fs.doc(db, "templates", tplId));
+      } else {
+        templates = templates.filter(t => t.id !== tplId);
+        saveLocal();
+        renderAll();
+      }
+      showToast("Template ကို ဖျက်လိုက်ပါပြီ");
+    }
+
+    function previewSubmittedHtml(projectId) {
+      if (!isOwnerUser()) return;
+      const req = userRequests.find(r => r.id === projectId);
+      if (!req) return;
+      const win = window.open("", "_blank");
+      win.document.write(req.html);
+      win.document.close();
+    }
+
+    function openAdminSlipModal(projectId) {
+      if (!isOwnerUser()) return;
+      const req = userRequests.find(r => r.id === projectId);
+      if (!req || !req.paymentScreenshot) {
+        showToast("ဤ Request အတွက် Payment Screenshot မရှိပါ");
+        return;
+      }
+      document.getElementById("admin-slip-info").innerHTML = `
+        <div class="font-bold text-slate-900 text-sm">${req.title}</div>
+        <div class="mt-1">User: <strong>${req.userEmail}</strong></div>
+        <div>ကျသင့်ငွေ: <strong class="text-emerald-700">${formatPriceMMK(req.price)}</strong> • တင်ချိန်: ${req.createdAt}</div>
+      `;
+      document.getElementById("admin-slip-img").src = req.paymentScreenshot;
+      document.getElementById("admin-slip-actions").innerHTML = `
+        <button type="button" onclick="setRequestStatus('${req.id}', 'approved')" class="flex-1 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
+          ✅ Approve ပေးမည်
+        </button>
+        <button type="button" onclick="setRequestStatus('${req.id}', 'rejected')" class="flex-1 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-lg">
+          ❌ Reject လုပ်မည်
+        </button>
+      `;
+      document.getElementById("admin-slip-modal").classList.remove("hidden");
+    }
+
+    function closeAdminSlipModal() {
+      document.getElementById("admin-slip-modal").classList.add("hidden");
+    }
+
+    function renderAuth() {
+      const outEl = document.getElementById("auth-logged-out");
+      const inEl = document.getElementById("auth-logged-in");
+      const ownerPill = document.getElementById("owner-role-pill");
+      const navOwner = document.getElementById("nav-owner");
+      const mnavOwner = document.getElementById("mnav-owner");
+      const workEl = document.getElementById("owner-workspace");
+      const tabOwner = document.getElementById("tab-owner");
+      const galleryOwnerBtn = document.getElementById("btn-gallery-owner");
+
+      if (currentUser) {
+        outEl.classList.add("hidden");
+        inEl.classList.remove("hidden");
+        document.getElementById("user-name").textContent = currentUser.name;
+        document.getElementById("user-email").textContent = currentUser.email;
+        document.getElementById("user-avatar").src = currentUser.photo;
+      } else {
+        outEl.classList.remove("hidden");
+        inEl.classList.add("hidden");
+      }
+
+      if (isOwnerUser()) {
+        navOwner.classList.remove("hidden");
+        mnavOwner.classList.remove("hidden");
+        galleryOwnerBtn.classList.remove("hidden");
+        ownerPill.classList.remove("hidden");
+        workEl.classList.remove("hidden");
+      } else {
+        navOwner.classList.add("hidden");
+        mnavOwner.classList.add("hidden");
+        galleryOwnerBtn.classList.add("hidden");
+        ownerPill.classList.add("hidden");
+        workEl.classList.add("hidden");
+        tabOwner.classList.add("hidden");
+      }
+    }
+
+    function renderTemplates() {
+      const grid = document.getElementById("templates-grid");
+      const basePath = getBaseUrl();
+      const adminMode = isOwnerUser();
+
+      grid.innerHTML = templates.map((tpl, idx) => {
+        const autoDemo = `${basePath}view.html?demo=${tpl.id}`;
+        const demoHref = tpl.demoUrl ? tpl.demoUrl : autoDemo;
+        const priceText = adminMode ? "👑 Admin Free" : formatPriceMMK(tpl.price);
+        const isFree = adminMode || Number(tpl.price || 0) <= 0;
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="h-44 bg-slate-100 border-b border-slate-200 relative overflow-hidden">
+              <iframe id="tpl-frame-${idx}" class="w-[200%] h-[200%] origin-top-left scale-50 pointer-events-none" style="pointer-events:none;"></iframe>
+              <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm ${adminMode ? 'bg-amber-500 text-slate-950' : isFree ? 'bg-sky-600 text-white' : 'bg-emerald-600 text-white'}">
+                ${priceText}
+              </span>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-slate-900 text-base">${tpl.title}</h3>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">${tpl.description || "အသင့်သုံး Template"}</p>
+              </div>
+              <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                <a href="${demoHref}" target="_blank" onclick="openOriginalDemo(event, '${tpl.id}')"
+                  class="flex-1 text-center py-2 px-3 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+                  Demo ကြည့်မည်
+                </a>
+                <button type="button" onclick="useTemplate('${tpl.id}')"
+                  class="flex-1 py-2 px-3 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                  ရွေးချယ် & ပြင်မည်
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      templates.forEach((tpl, idx) => {
+        const frame = document.getElementById("tpl-frame-" + idx);
+        if (frame) frame.srcdoc = tpl.html;
+      });
+    }
+
+    function renderMyLinks() {
+      const loginBox = document.getElementById("mylinks-requires-login");
+      const listBox = document.getElementById("mylinks-list");
+      const badge = document.getElementById("my-links-badge");
+      const subtitle = document.getElementById("mylinks-subtitle");
+      const basePath = getBaseUrl();
+
+      if (isOwnerUser()) {
+        subtitle.innerHTML = `👑 <strong>Admin Account</strong> ဖြစ်သောကြောင့် ထုတ်ယူထားသော Link များအားလုံးကို Free ဖြင့် တစ်ခါတည်း အသုံးပြုနိုင်ပါသည်။`;
+      } else {
+        subtitle.innerHTML = `Admin မှ ငွေလွှဲစစ်ဆေးပြီး <span class="font-semibold text-emerald-600">Approved</span> ပေးလိုက်သည်နှင့် သင့် Gmail အကောင့်ထဲတွင် Link ကို အမြဲတမ်း သိမ်းဆည်းပေးထားမည်ဖြစ်ပါသည်။`;
+      }
+
+      if (!currentUser) {
+        loginBox.classList.remove("hidden");
+        listBox.innerHTML = "";
+        badge.textContent = "0";
+        return;
+      }
+
+      loginBox.classList.add("hidden");
+      const mine = userRequests.filter(r => (r.userEmail || "").toLowerCase() === currentUser.email.toLowerCase());
+      badge.textContent = mine.length;
+
+      if (mine.length === 0) {
+        listBox.innerHTML = `<div class="bg-white p-8 rounded-xl border border-slate-200 text-center text-sm text-slate-500">သင် Link ထုတ်ထားသော Page မရှိသေးပါ။</div>`;
+        return;
+      }
+
+      listBox.innerHTML = mine.map(item => {
+        const isApproved = item.status === "approved";
+        const isRejected = item.status === "rejected";
+        const linkUrl = `${basePath}view.html?id=${item.id}`;
+        const priceBadge = item.isAdminFree ? "👑 Admin Free" : formatPriceMMK(item.price);
+        return `
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="font-bold text-slate-900">${item.title}</h3>
+                <span class="px-2 py-0.5 text-xs font-semibold rounded-md ${item.isAdminFree ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'}">${priceBadge}</span>
+                ${isApproved
+                  ? `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">✅ Approved (အသုံးပြုနိုင်ပါပြီ)</span>`
+                  : isRejected
+                  ? `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-700">❌ Rejected</span>`
+                  : `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">⏳ ငွေလွှဲစစ်ဆေးနေသည်</span>`
+                }
+              </div>
+              <p class="text-xs text-slate-500">တင်ချိန်: ${item.createdAt} • Account: ${item.userEmail}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="reopenSavedProjectInEditor('${item.id}')" class="px-3 py-1.5 text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100">
+                ✏️ ပြန်ပြင်မည်
+              </button>
+              ${isApproved ? `
+                <input type="text" readonly value="${linkUrl}" class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg w-48 sm:w-60 text-slate-700" />
+                <button type="button" onclick="copyLink('${linkUrl}')" class="px-3.5 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">Copy</button>
+                <a href="${linkUrl}" target="_blank" class="px-3.5 py-1.5 text-xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Link ဖွင့်မည် ↗</a>
+              ` : `
+                <span class="text-xs text-slate-400 italic">Admin မှ Payment စစ်ပြီး Approve ပေးပါမည်</span>
+              `}
+              ${isOwnerUser() ? `
+                <button type="button" onclick="deleteSavedProject('${item.id}')" class="px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg border border-red-200">
+                  ဖျက်မည်
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderOwnerTemplates() {
+      if (!isOwnerUser()) return;
+      const list = document.getElementById("owner-templates-list");
+      list.innerHTML = templates.map(tpl => `
+        <div class="py-3 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-slate-800">${tpl.title}</span>
+              <span class="px-2 py-0.5 text-xs font-bold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">${formatPriceMMK(tpl.price)}</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5">${tpl.demoUrl || "Auto Demo Link"}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="editOwnerTemplatePrice('${tpl.id}')" class="px-3 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 rounded-lg border border-indigo-200">
+              💰 ဈေးပြင်မည်
+            </button>
+            <button type="button" onclick="deleteOwnerTemplate('${tpl.id}')" class="px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg border border-red-200">
+              ဖျက်မည်
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderApprovalQueue() {
+      if (!isOwnerUser()) return;
+      const box = document.getElementById("approval-queue-list");
+      if (userRequests.length === 0) {
+        box.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">Approve စောင့်နေသော Request မရှိသေးပါ။</div>`;
+        return;
+      }
+      box.innerHTML = userRequests.map(req => `
+        <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold text-slate-800">${req.title}</span>
+                ${req.isAdminFree
+                  ? `<span class="px-2 py-0.5 text-xs font-bold rounded bg-amber-100 text-amber-900">👑 Admin Free</span>`
+                  : `<span class="px-2 py-0.5 text-xs font-bold rounded bg-emerald-100 text-emerald-800">💰 ${formatPriceMMK(req.price)}</span>`
+                }
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5">User: ${req.userEmail} • Status: <strong class="uppercase">${req.status}</strong></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${req.paymentScreenshot ? `
+                <button type="button" onclick="openAdminSlipModal('${req.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-amber-100 border border-amber-300 hover:bg-amber-200 text-amber-900 rounded-lg">
+                  🧾 Payment Slip
+                </button>
+              ` : ""}
+              <button type="button" onclick="previewSubmittedHtml('${req.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg">
+                👁️ Page ကြည့်မည်
+              </button>
+              <button type="button" onclick="setRequestStatus('${req.id}', 'approved')" class="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
+                ✅ Approve
+              </button>
+              <button type="button" onclick="setRequestStatus('${req.id}', 'rejected')" class="px-3 py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg">
+                ❌ Reject
+              </button>
+            </div>
+          </div>
+
+          ${req.paymentScreenshot ? `
+            <div onclick="openAdminSlipModal('${req.id}')" class="cursor-pointer flex items-center gap-3 p-2 bg-white rounded-lg border border-slate-200 hover:border-indigo-400 transition">
+              <img src="${req.paymentScreenshot}" alt="Slip" class="w-12 h-12 rounded object-cover border border-slate-200 shrink-0" />
+              <div class="text-xs text-slate-600">
+                <div class="font-semibold text-slate-800">Payment Screenshot ပူးတွဲတင်ထားပါသည်</div>
+                <div class="text-[11px] text-indigo-600">ပုံအကြီးချဲ့ကြည့်ရန် နှိပ်ပါ ↗</div>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderAll() {
+      renderAuth();
+      renderTemplates();
+      renderMyLinks();
+      renderApprovalQueue();
+      renderOwnerTemplates();
+      updateEditorHeaderInfo();
+    }
+
+    function subscribeUserProjects() {
+      if (!firebaseReady || !currentUser) return;
+      if (unsubscribeProjects) unsubscribeProjects();
+
+      const q = isOwnerUser()
+        ? fs.collection(db, "user_projects")
+        : fs.query(fs.collection(db, "user_projects"), fs.where("userEmail", "==", currentUser.email));
+
+      unsubscribeProjects = fs.onSnapshot(q, (snap) => {
+        userRequests = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        renderMyLinks();
+        renderApprovalQueue();
+      });
+    }
+
+    async function initFirebase() {
+      const pill = document.getElementById("mode-pill");
+      try {
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+        const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+        const firestoreMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+
+        const app = initializeApp(FIREBASE_CONFIG);
+        auth = getAuth(app);
+        db = firestoreMod.getFirestore(app);
+        fs = { ...firestoreMod, GoogleAuthProvider, signInWithPopup, signOut };
+        firebaseReady = true;
+
+        pill.textContent = "Live Cloud Mode";
+        pill.className = "hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800";
+
+        const tplQuery = fs.query(fs.collection(db, "templates"), fs.orderBy("createdAt", "desc"));
+        fs.onSnapshot(tplQuery, (snap) => {
+          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          templates = list.length ? list : DEFAULT_TEMPLATES;
+          if (!activeTemplate && templates.length) activeTemplate = templates[0];
+          renderTemplates();
+          renderOwnerTemplates();
+          updateEditorHeaderInfo();
+        });
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            currentUser = {
+              uid: user.uid,
+              name: user.displayName || user.email.split("@")[0],
+              email: user.email,
+              photo: user.photoURL || `https://ui-avatars.com/api/?background=4f46e5&color=fff&name=${encodeURIComponent(user.email[0])}`
+            };
+            subscribeUserProjects();
+          } else {
+            currentUser = null;
+            userRequests = [];
+            if (unsubscribeProjects) unsubscribeProjects();
+          }
+          if (!isOwnerUser() && currentTab === "owner") {
+            switchTab("gallery");
+          } else {
+            renderAll();
+          }
+        });
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+        pill.textContent = "Local Mode (Offline)";
+        pill.className = "hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800";
+      }
+    }
+
+    buildVisualEditor(activeTemplate.html);
+    renderAll();
+    initFirebase();
   </script>
 </body>
 </html>
